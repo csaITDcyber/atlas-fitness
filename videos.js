@@ -1,21 +1,30 @@
-// Atlas V3: video demonstrations, streamed on demand from a public exercise library.
-const videoBase='https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.0.0/';
-let videoCatalog=null;
-const videoNames={'Bench press':['barbell bench press','flat barbell bench press','barbell flat bench press'], 'Chest press':['machine chest press','seated machine chest press','seated chest press'], 'Incline dumbbell press':['incline dumbbell bench press','dumbbell incline bench press'], 'Dumbbell fly':['dumbbell chest fly','dumbbell fly'], 'Cable fly':['standing cable fly','cable chest fly'], 'Biceps curl':['dumbbell biceps curl','dumbbell curl','standing dumbbell curl'], 'Triceps pushdown':['cable triceps pushdown','triceps rope pushdown'], 'Triceps extension':['dumbbell triceps extension','overhead dumbbell triceps extension'], 'Dumbbell row':['one arm dumbbell row','single arm dumbbell row'], 'Reverse fly':['dumbbell reverse fly','bent over dumbbell reverse fly'], 'Leg curl':['lying leg curl','seated leg curl'], 'Calf raise':['standing calf raise machine','machine calf raise'], 'Abdominal machine':['machine abdominal crunch','machine crunch'], 'Chest-supported row':['chest supported dumbbell row'], 'Dumbbell split squat':['dumbbell split squat'], 'Romanian deadlift':['dumbbell romanian deadlift'], 'Hip thrust':['barbell hip thrust']};
-function normVideo(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
-async function getVideo(name){
- if(!videoCatalog){let r=await fetch(videoBase+'data/exercises.json');if(!r.ok)throw Error('Library unavailable');let d=await r.json();videoCatalog=Array.isArray(d)?d:(d.exercises||d.data);if(!Array.isArray(videoCatalog))throw Error('Invalid library')}
- let names=[name,'Dumbbell '+name,'Barbell '+name,...(videoNames[name]||[])].map(normVideo);
- let match=videoCatalog.find(x=>names.includes(normVideo(x.name))||Object.values(x.translations||{}).some(t=>t&&names.includes(normVideo(t.name))));
- if(!match)return null;
- let p=match.video?.path||match.video?.url||match.videoPath||match.video; if(typeof p!=='string')return null;
- return {url:p.startsWith('https://')?p:videoBase+p.replace(/^\.\//,'').replace(/^\//,''),name:match.name};
-}
-function videoButton(name){return `<button class="secondary" type="button" data-video="${esc(name)}">▶ Watch demonstration</button><div class="video-slot"></div>`}
-const guideCardV2=guideCard;
-guideCard=function(g){return guideCardV2(g).replace('</div>', '</div>').replace(/<\/div>$/,videoButton(g.name)+'</div>')};
-const renderV2=render;
-render=function(){renderV2();if(page==='Workout'&&db.active){document.querySelectorAll('#main .card h3').forEach(h=>{if(guide.some(g=>g.name===h.textContent))h.insertAdjacentHTML('afterend',videoButton(h.textContent))})}};
-document.addEventListener('click',async e=>{let b=e.target.closest('button[data-video]');if(!b)return;let slot=b.nextElementSibling;if(!slot||!slot.classList.contains('video-slot'))return;if(slot.childElementCount){slot.replaceChildren();b.textContent='▶ Watch demonstration';return}b.disabled=true;b.textContent='Loading video…';try{let v=await getVideo(b.dataset.video);if(!v)throw Error('No exact match');let player=document.createElement('video');player.controls=true;player.playsInline=true;player.preload='metadata';player.style.cssText='width:100%;max-height:340px;margin-top:12px;border-radius:10px;background:#111';player.src=v.url;player.addEventListener('error',()=>{slot.textContent='Video unavailable. Try the search link below.';fallback(slot,b.dataset.video)});slot.append(player);b.textContent='Hide demonstration';}catch(err){slot.textContent='No matching clip available or connection failed. ';fallback(slot,b.dataset.video);b.textContent='Hide video options'}finally{b.disabled=false}});
-function fallback(slot,name){let a=document.createElement('a');a.href='https://www.youtube.com/results?search_query='+encodeURIComponent(name+' exercise proper form');a.target='_blank';a.rel='noopener noreferrer';a.textContent='Search YouTube for a demonstration';slot.append(a)}
+// Atlas V4: explicit exercise-to-catalog mapping. Never substitute equipment.
+const clipBase='https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/';
+const clipNames={
+'Bench press':'Barbell Bench Press',
+'Chest press':'Machine Chest Press',
+'Incline dumbbell press':'Incline Dumbbell Bench Press',
+'Dumbbell fly':'Dumbbell Fly', 'Cable fly':'Cable Crossover', 'Push-up':'Push-Up',
+'Biceps curl':'Dumbbell Biceps Curl','Hammer curl':'Standing Hammer Curl',
+'Triceps pushdown':'V-Bar Tricep Pushdown','Triceps extension':'Dumbbell Triceps Extension',
+'Lat pulldown':'Lat Pulldown','Dumbbell row':'One Arm Dumbbell Row',
+'Chest-supported row':'Chest Supported Dumbbell Row','Assisted pull-up':'Assisted Pull-Up',
+'Lateral raise':'Dumbbell Lateral Raise','Reverse fly':'Bent-Over Dumbbell Reverse Fly',
+'Reverse pec deck':'Machine Reverse Fly','Face pull':'Cable Face Pull',
+'Leg press':'Leg Press','Leg curl':'Seated Leg Curl','Leg extension':'Leg Extension',
+'Calf raise':'Seated Calf Raise','Goblet squat':'Dumbbell Goblet Squat',
+'Romanian deadlift':'Dumbbell Romanian Deadlift','Dumbbell split squat':'Dumbbell Split Squat',
+'Hip thrust':'Barbell Hip Thrust','Glute bridge':'Glute Bridge','Plank':'Plank',
+'Abdominal machine':'Machine Abdominal Crunch','Dead bug':'Dead Bug','Cable crunch':'Cable Crunch'
+};
+let catalogPromise;
+function catalog(){if(!catalogPromise)catalogPromise=fetch(clipBase+'data/exercises.json').then(r=>{if(!r.ok)throw Error('Catalog unavailable');return r.json()}).then(d=>{if(!Array.isArray(d))throw Error('Invalid catalog');return d}).catch(e=>{catalogPromise=null;throw e});return catalogPromise}
+function clipNorm(s){return String(s).toLowerCase().replace(/[^a-z0-9]/g,'')}
+async function findClip(name){let target=clipNames[name];if(!target)return null;let list=await catalog();let item=list.find(x=>clipNorm(x.name)===clipNorm(target));if(!item||!item.video?.path)return null;let path=item.video.path;if(!/^media\/video\/[a-z0-9-]+\.mp4$/.test(path))return null;return {name:item.name,url:clipBase+path};}
+function clipButton(name){return `<button class="secondary" type="button" data-clip="${esc(name)}">▶ Play exercise video</button><div class="clip-slot"></div>`}
+const oldGuideCard4=guideCard;
+guideCard=function(g){let html=oldGuideCard4(g);return html.slice(0,-6)+clipButton(g.name)+'</div>'};
+const oldRender4=render;
+render=function(){oldRender4();if(page==='Workout'&&db.active){document.querySelectorAll('#main .card h3').forEach(h=>{if(guide.some(g=>g.name===h.textContent))h.insertAdjacentHTML('afterend',clipButton(h.textContent))})}};
+document.addEventListener('click',async e=>{let b=e.target.closest('button[data-clip]');if(!b)return;let slot=b.nextElementSibling;if(!slot?.classList.contains('clip-slot'))return;if(slot.childElementCount||slot.textContent){slot.replaceChildren();b.textContent='▶ Play exercise video';return}b.disabled=true;b.textContent='Loading video…';try{let v=await findClip(b.dataset.clip);if(!v){slot.textContent='No matching video for this exact exercise is available in the current library.';b.textContent='Hide message';return}let p=document.createElement('video');p.controls=true;p.playsInline=true;p.preload='metadata';p.style.cssText='width:100%;max-height:360px;margin-top:10px;background:#111;border-radius:10px';p.src=v.url;let label=document.createElement('p');label.className='notice';label.textContent=v.name;slot.append(label,p);p.addEventListener('error',()=>{slot.textContent='Video could not load. Check your internet connection and try again.';b.textContent='Hide message'});b.textContent='Hide video';}catch{slot.textContent='Video library could not load. Check your internet connection and try again.';b.textContent='Hide message'}finally{b.disabled=false}});
 render();
