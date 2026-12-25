@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,15 +12,14 @@
 <title>Atlas Fitness</title>
 </head>
 <body>
-<header><img src="icon-192.png" alt=""><h1>Atlas Fitness</h1></header>
 <main id="main"></main>
-<div id="rest" hidden><b id="resttime"></b><button type="button" class="ghost" data-a="restmore">+15s</button><button type="button" data-a="restskip">Skip</button></div>
-<nav id="nav">
-<button type="button" data-a="tab" data-tab="home"><span>⌂</span>Home</button>
-<button type="button" data-a="tab" data-tab="train"><span>◉</span>Train</button>
-<button type="button" data-a="tab" data-tab="library"><span>▶</span>Exercises</button>
-<button type="button" data-a="tab" data-tab="progress"><span>↗</span>Progress</button>
-<button type="button" data-a="tab" data-tab="more"><span>☰</span>More</button>
+<div id="rest" hidden><span>Rest<b id="resttime"></b></span><button type="button" class="gray" data-a="restmore">+15s</button><button type="button" class="primary" data-a="restskip">Skip</button><i id="restfill"></i></div>
+<nav id="nav" aria-label="Main">
+<button type="button" data-a="tab" data-tab="home" data-icon="home">Summary</button>
+<button type="button" data-a="tab" data-tab="train" data-icon="dumbbell">Workouts</button>
+<button type="button" data-a="tab" data-tab="library" data-icon="grid">Library</button>
+<button type="button" data-a="tab" data-tab="progress" data-icon="chart">Progress</button>
+<button type="button" data-a="tab" data-tab="log" data-icon="log">Log</button>
 </nav>
 <dialog id="sheet"></dialog>
 <div id="toast" role="status"></div>

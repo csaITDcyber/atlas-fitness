@@ -10,7 +10,7 @@ A personal workout tracker that runs in the browser and installs to your phone's
 5. Wait a minute or two, open the Pages link, then use your browser's **Add to Home Screen**.
 
 ## Your data
-Stored only in your browser, never in the repository. It carries over from the old version if the web address stays the same. Export a backup from **More** before updating.
+Stored only in your browser, never in the repository. It carries over from the old version if the web address stays the same. Export a backup from **Settings** (the gear on Summary) before updating.
 
 ## Videos
 143 looping clips from [workout-free-videos](https://github.com/namnq/workout-free-videos) (CC0), streamed from jsDelivr, so they need an internet connection. The app itself and your logging work offline after the first visit.
